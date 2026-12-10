@@ -26,6 +26,8 @@ const TASK = process.argv[2] === 'release' ? 'assembleRelease' : 'assembleDebug'
 // 1) 定位 JDK 17：优先环境变量，其次复用 HBuilderX 自带 Corretto
 const CANDIDATE_JDKS = [
   process.env.JAVA_HOME,
+  'C:\\HBuilder X\\plugins\\amazon-corretto',
+  'C:\\HBuilderX\\plugins\\amazon-corretto',
   'C:\\Program Files (x86)\\HBuilder X\\plugins\\amazon-corretto',
   'C:\\Program Files\\Java\\jdk-17'
 ].filter(Boolean)

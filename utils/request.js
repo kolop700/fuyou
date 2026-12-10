@@ -166,7 +166,8 @@ const request = ({
                     return resolve(res.data);
                 }
 
-                if (code === "0" || Code === "OK") {
+                // 业务成功码：兼容后端把 code 返回成数字 0 的情况（严格比较会把数字 0 误判为失败）
+                if (String(code) === "0" || Code === "OK") {
                     return resolve(res.data);
                 }
 

@@ -53,8 +53,8 @@ android {
         applicationId "com.yefiot.fuyou"
         minSdk 24
         targetSdk 34
-        versionCode 116
-        versionName "1.0.16"
+        versionCode 119
+        versionName "1.0.17"
 
         // Taku/Litemize 要求：仅支持 32/64 位 arm
         ndk {

@@ -7,6 +7,17 @@ const defaultOptions = {
   showLoading: true
 }
 
+// openSQL 通道会把 SQL 字符串直接拼进存储过程执行，外部传入的 ID 必须先转成安全整数
+function toIntId(value) {
+  const num = parseInt(value, 10)
+  return Number.isInteger(num) && num > 0 ? num : 0
+}
+
+function toIntIds(value) {
+  const list = Array.isArray(value) ? value : String(value || '').split(',')
+  return list.map(item => toIntId(item)).filter(Boolean)
+}
+
 export default {
   // 获取设备列表
   getDoorList(user_id, options = {}) {
@@ -157,6 +168,56 @@ export default {
       ...defaultOptions,
       ...options
     })
+  },
+
+  // ===== 住户密码（临时密钥）：走 openSQL 通道直连 t_temp_key / t_temp_key_door =====
+  // 表结构：t_temp_key(temp_id, temp_key, user_id, timescount, begin_time, end_time)
+  //         t_temp_key_door(temp_id, door_id)
+  // 查询该用户最新一条仍在有效期内的密码（换机 / 清缓存 / 多端找回都靠它）
+  getTempKey(params, options = {}) {
+    const userId = toIntId(params.userId)
+    if (!userId) return Promise.resolve({ code: '0', data: [] })
+    const sql = `SELECT k.temp_id, k.temp_key, k.user_id, k.timescount, k.begin_time, k.end_time, GROUP_CONCAT(d.door_id) AS door_ids FROM t_temp_key k LEFT JOIN t_temp_key_door d ON d.temp_id = k.temp_id WHERE k.user_id = ${userId} AND k.end_time > NOW() GROUP BY k.temp_id, k.temp_key, k.user_id, k.timescount, k.begin_time, k.end_time ORDER BY k.temp_id DESC LIMIT 1`
+    return request({
+      url: BASE_API + 'openSQL/',
+      method: 'post',
+      data: { sql },
+      showLoading: false,
+      silent: true,
+      ...options
+    })
+  },
+
+  // 列出该用户近期的密码行 temp_id（用于清理历史行，避免旧密码仍能开门）
+  getTempKeyIds(userId, options = {}) {
+    const uid = toIntId(userId)
+    if (!uid) return Promise.resolve({ code: '0', data: [] })
+    const sql = `SELECT temp_id FROM t_temp_key WHERE user_id = ${uid} ORDER BY temp_id DESC LIMIT 50`
+    return request({
+      url: BASE_API + 'openSQL/',
+      method: 'post',
+      data: { sql },
+      showLoading: false,
+      silent: true,
+      ...options
+    })
+  },
+
+  // 软失效（不删任何数据）：把密码行的 end_time 改成 1 秒前，checkTempPsw 立即查不到，旧密码即刻失效
+  // 入参：tempIds（数组或逗号串）
+  // 注意：UPDATE 返回空结果会被 post.php 误判成 code=1，这里直接容错成 resolve
+  expireTempKeys(tempIds, options = {}) {
+    const ids = toIntIds(tempIds)
+    if (!ids.length) return Promise.resolve({ code: '0', data: [] })
+    const sql = `UPDATE t_temp_key SET end_time = DATE_SUB(NOW(), INTERVAL 1 SECOND) WHERE temp_id IN (${ids.join(',')})`
+    return request({
+      url: BASE_API + 'openSQL/',
+      method: 'post',
+      data: { sql },
+      showLoading: false,
+      silent: true,
+      ...options
+    }).catch(() => null)
   },
 
   // 验证访客密码

@@ -161,7 +161,7 @@
               <view class="feature-icon icon-green">
                 <text class="iconfont icon-fa-key" style="color: #fff; font-size: 40rpx;"></text>
               </view>
-              <text class="feature-name">访客密码</text>
+              <text class="feature-name">住户密码</text>
             </view>
 
             <view class="feature-item" @click="handleVisitorCode">
@@ -444,7 +444,7 @@ const handleScanCode = async () => {
   }
 }
 
-// 访客密码
+// 住户密码
 const handleVisitorPassword = () => {
   if (!userStore.checkLogin()) return
   uni.navigateTo({
