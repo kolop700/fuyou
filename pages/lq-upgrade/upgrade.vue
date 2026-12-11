@@ -29,6 +29,11 @@
 				<view class="btn close" @click="handleClose">以后再说</view>
 				<view class="btn upgrade" @click="handleUpgrade">立即更新</view>
 			</view>
+			<!-- 兜底入口：应用内下载或安装被系统拦截（如鸿蒙纯净模式、签名校验）时，跳浏览器下载 -->
+			<view class="browser-tip" @click="handleBrowserDownload">
+				<text>下载不了或安装失败？</text>
+				<text class="link">点击前往浏览器下载</text>
+			</view>
 		</view>
 	</view>
 </template>
@@ -38,6 +43,9 @@
 		downloadApp,
 		installApp
 	} from './upgrade.js'
+	// #ifdef H5
+	import { NativeApp, isNativeShell } from '@/utils/h5-native-bridge'
+	// #endif
 	export default {
 		data() {
 			return {
@@ -121,6 +129,13 @@
 						}
 					}).catch(e => {
 						console.log(e, 'e')
+						// 下载失败：复位按钮，并引导用户改用系统浏览器下载
+						this.isStartDownload = false
+						uni.showToast({
+							title: '下载失败，请点击下方链接用浏览器下载',
+							icon: 'none',
+							duration: 2500
+						})
 					})
 				} else {
 					uni.showToast({
@@ -139,6 +154,24 @@
 						uni.navigateBack()
 					})
 				}
+			},
+			//兜底下载：用系统浏览器打开官网下载页（解决鸿蒙等机型应用内下载/安装被拦截）
+			handleBrowserDownload() {
+				const url = 'https://fuyou.yefiot.com/'
+				// #ifdef H5
+				if (isNativeShell) {
+					// 原生壳内：走桥接 ACTION_VIEW / UIApplication.open 唤起系统浏览器
+					NativeApp.openStore(url).catch(() => {
+						window.open(url, '_blank')
+					})
+				} else {
+					window.open(url, '_blank')
+				}
+				return
+				// #endif
+				// #ifndef H5
+				plus.runtime.openURL(url)
+				// #endif
 			},
 			//关闭返回
 			handleClose() {
@@ -282,6 +315,20 @@
 					transform: translate(-50%, -50%);
 					color: #fff;
 				}
+			}
+		}
+
+		.browser-tip {
+			width: 100%;
+			margin-top: 28rpx;
+			text-align: center;
+			font-size: 24rpx;
+			color: #999;
+
+			.link {
+				color: #026DF7;
+				text-decoration: underline;
+				margin-left: 6rpx;
 			}
 		}
 	}
